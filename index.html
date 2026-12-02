@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum Invoices</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--ink:#0a0a0a;--mut:#6b7280;--line:#e5e7eb;--bg:#f4f5f7;--acc:#3DDC84;--warn:#fff6d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:320px 1fr;height:100vh}
+aside{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:18px 18px 12px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.brand i{width:10px;height:10px;border-radius:50%;background:var(--acc);display:inline-block}
+.tools{padding:0 14px 10px;display:flex;flex-direction:column;gap:8px}
+.tools input[type=search]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.selrow{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);align-items:center}
+.selrow label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#list{overflow:auto;flex:1;border-top:1px solid var(--line)}
+.row{display:flex;gap:10px;padding:11px 14px;border-bottom:1px solid #f0f1f3;cursor:pointer;align-items:flex-start}
+.row:hover{background:#fafafa}.row.on{background:#f0fdf6;box-shadow:inset 3px 0 0 var(--acc)}
+.row .t{font-size:13.5px;font-weight:600;line-height:1.25}.row .s{font-size:12px;color:var(--mut);margin-top:2px;word-break:break-all}
+.row .amt{margin-left:auto;font-size:12.5px;font-weight:600;white-space:nowrap}
+.bar{padding:12px 14px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:9px 12px;font-size:13px;font-weight:600}
+button.p{background:var(--ink);color:#fff;border-color:var(--ink)}button:disabled{opacity:.4;cursor:not-allowed}
+main{overflow:auto;padding:22px 28px 60px;min-width:0}
+.top{max-width:820px;margin:0 auto 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top .sp{flex:1}.top label{font-size:12.5px;color:var(--mut);display:flex;gap:6px;align-items:center}
+.top select,.top input[type=number]{padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff;width:auto}
+.warn{max-width:820px;margin:0 auto 14px;background:var(--warn);border:1px solid #f0dc8a;border-radius:10px;padding:10px 14px;font-size:13px}
+.hint{max-width:820px;margin:0 auto 10px;font-size:12.5px;color:var(--mut)}
+/* invoice */
+.inv{max-width:820px;margin:0 auto;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 12px 40px rgba(0,0,0,.06);padding:56px 60px 44px;position:relative;overflow:hidden}
+.inv:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(90deg,var(--ink) 0 78%,var(--acc) 78% 100%)}
+.hd{display:flex;justify-content:space-between;gap:30px}
+.hd h1{margin:0 0 18px;font-size:30px;letter-spacing:-.02em;font-weight:700}
+.meta{display:grid;grid-template-columns:auto auto;gap:5px 18px;font-size:13px;justify-content:start}
+.meta .k{color:var(--mut)}.meta .v{font-weight:600}
+.me{text-align:right;font-size:13px;line-height:1.5;max-width:300px}
+.me .tn{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.me .le{color:var(--mut)}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:34px;font-size:13px;line-height:1.55}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:600;margin-bottom:5px}
+.due{margin-top:34px;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.due span{color:var(--mut);font-weight:500;font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:22px;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:600;padding:8px 0;border-bottom:1px solid var(--ink)}
+td{padding:12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th.r,td.r{text-align:right}th.q,td.q{width:70px;text-align:right}th.u,td.u{width:120px;text-align:right}th.a,td.a{width:120px;text-align:right}
+td.x{width:26px;border:0;text-align:right}
+.tot{margin:16px 0 0 auto;width:300px;font-size:13px}
+.tot div{display:flex;justify-content:space-between;padding:6px 0}
+.tot .g{border-top:1px solid var(--ink);margin-top:6px;padding-top:10px;font-size:15px;font-weight:700}
+.pay{margin-top:34px;padding:18px 20px;background:#f7f8fa;border-radius:8px;font-size:13px;line-height:1.6;border-left:3px solid var(--acc)}
+.foot{margin-top:28px;font-size:12px;color:var(--mut);line-height:1.5}
+.ft{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between}
+.pre{white-space:pre-line}
+[contenteditable]{outline:none;border-radius:3px;transition:background .15s;min-width:20px}
+.ed [contenteditable]:hover{background:#eefbf3;box-shadow:0 0 0 3px #eefbf3}
+.ed [contenteditable]:focus{background:#e3f8ec;box-shadow:0 0 0 3px #e3f8ec}
+[contenteditable]:empty:before{content:attr(data-ph);color:#b45309;background:var(--warn)}
+.ed .rm{border:0;background:none;color:#c2410c;padding:0 4px;font-size:16px;cursor:pointer;opacity:.5}.ed .rm:hover{opacity:1}
+.add{margin-top:10px;font-size:12.5px}
+dialog label{display:grid;gap:4px;font-size:12.5px;color:#6b7280;font-weight:600}dialog input,dialog textarea{font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;color:#0a0a0a}dialog{border:0;border-radius:12px;padding:22px;width:480px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog a{display:block;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:13.5px;text-decoration:none}
+dialog a:hover{color:#047857}
+#pa{display:none}
+@media(max-width:900px){.app{grid-template-columns:1fr;height:auto}aside{max-height:46vh}main{padding:14px}.inv{padding:30px 22px}.hd,.parties{flex-direction:column;grid-template-columns:1fr}.me{text-align:left}}
+@media print{
+ body{background:#fff}.app,.top,.warn,.hint,dialog{display:none!important}
+ #pa{display:block}
+ .inv{box-shadow:none;border-radius:0;max-width:none;margin:0;padding:34px 40px;page-break-after:always;break-after:page}
+ .inv:last-child{page-break-after:auto}
+ [contenteditable]:empty:before{content:'';background:none}
+ @page{margin:12mm}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside>
+  <div class="brand"><i></i>Momentum Invoices</div>
+  <div class="tools">
+   <input type="search" id="q" placeholder="Search clients…">
+   <div class="selrow"><label><input type="checkbox" id="all"> Select all</label><span id="cnt">0 selected</span></div>
+  </div>
+  <div id="list"></div>
+  <div class="bar">
+   <div style="display:flex;gap:8px"><button id="addc" style="flex:1">+ Add client</button><button id="impc" style="flex:1">Import clients</button></div><input type="file" id="impf" accept=".json,application/json" hidden>
+   <button class="p" id="printSel" disabled>Save selected as PDF</button>
+   <button id="mailSel" disabled>Email drafts for selected</button>
+  </div>
+ </aside>
+ <main id="main"></main>
+</div>
+<div id="pa"></div>
+<dialog id="cdlg"><form method="dialog" id="cf" style="display:grid;gap:10px">
+ <h3 id="ctitle" style="margin:0">Client</h3>
+ <label>Client name<input id="f_name" required></label>
+ <label>Business / legal name (optional)<input id="f_business"></label>
+ <label>Contact person<input id="f_contact"></label>
+ <label>Email<input id="f_email" type="email"></label>
+ <label>Address<textarea id="f_address" rows="3"></textarea></label>
+ <div style="display:flex;gap:8px;justify-content:space-between;margin-top:6px"><button type="button" id="cdel" style="color:#b91c1c">Delete</button><span><button type="button" id="ccancel">Cancel</button> <button class="p" id="csave" type="submit">Save</button></span></div>
+</form></dialog>
+<dialog id="dlg"><h3 style="margin:0 0 4px">Email drafts</h3><p style="margin:0 0 10px;font-size:12.5px;color:#6b7280">Each opens a draft in your mail app. Attach the PDF (Save as PDF first) before sending. Nothing is sent from here.</p><div id="dl"></div><div style="margin-top:14px;text-align:right"><button onclick="dlg.close()">Close</button></div></dialog>
+
+<script>
+let CLIENTS = [];
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today = () => iso(new Date());
+const addDays = (s,n) => { const [y,m,d]=s.split('-').map(Number); return iso(new Date(y,m-1,d+n)); };
+const fmtDate = s => { const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); };
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = (n,c) => new Intl.NumberFormat('en-US',{style:'currency',currency:c||'USD'}).format(n||0);
+const LS = { get(k,d){ try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} } };
+
+CLIENTS = LS.get('inv_clients',[]);
+const saveC = () => LS.set('inv_clients',CLIENTS);
+// Company details are typed once on the invoice and kept in this browser only.
+let S = Object.assign({ trading:'Momentum Marketing Labs', legal:'CGC Ventures Limited', address:'', bank:'', email:'', footer:'Thank you for your business.' }, LS.get('inv_settings',{}));
+const saveS = () => LS.set('inv_settings',S);
+
+const monthKey = () => { const d=new Date(); return d.getFullYear()+pad(d.getMonth()+1); };
+const monthName = () => new Date().toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+const draftKey = id => 'inv_draft_'+monthKey()+'_'+id;
+
+const billLines = c => { const l=[]; if(c.business && c.business!==c.name) l.push(c.business); if(c.contact) l.push('Attn: '+c.contact); if(c.address) l.push(c.address); return l.join('\n'); };
+function defaults(c){
+  return { num:`INV-${monthKey()}-${String(c.seq||1).padStart(3,'0')}`, issueOv:null, terms:7, dueOv:null,
+    name:c.name, addr:billLines(c), email:c.email, cur:'USD', tax:0,
+    items:[{d:`Email marketing retainer – ${monthName()}`,q:1,p:3000}], notes:'' };
+}
+const D = {};
+const initD = c => { D[c.id]=Object.assign(defaults(c),LS.get(draftKey(c.id),{})); };
+CLIENTS.forEach(initD);
+const saveD = id => LS.set(draftKey(id),D[id]);
+const issue = d => d.issueOv||today();
+const due = d => d.dueOv||addDays(issue(d),d.terms);
+const calc = d => { const sub=d.items.reduce((a,r)=>a+(+r.q||0)*(+r.p||0),0); const tax=sub*(+d.tax||0)/100; return {sub,tax,total:sub+tax}; };
+
+let cur = CLIENTS[0]?CLIENTS[0].id:null; const sel = new Set();
+
+function invoiceHTML(c,ed){
+  const d=D[c.id], t=calc(d), ce = ed?' contenteditable="true"':'', cur_=d.cur;
+  const rows = d.items.map((r,i)=>`<tr>
+    <td><span${ce} data-i="${i}" data-k="d" data-ph="Description" class="pre">${esc(r.d)}</span></td>
+    <td class="q"><span${ce} data-i="${i}" data-k="q" data-ph="1">${esc(r.q)}</span></td>
+    <td class="u"><span${ce} data-i="${i}" data-k="p" data-ph="0.00">${esc(r.p)}</span></td>
+    <td class="a" data-amt="${i}">${money((+r.q||0)*(+r.p||0),cur_)}</td>
+    ${ed?`<td class="x"><button class="rm" data-rm="${i}" title="Remove line">×</button></td>`:''}</tr>`).join('');
+  return `<div class="inv ${ed?'ed':''}" data-c="${c.id}">
+  <div class="hd">
+   <div><h1>Invoice</h1>
+    <div class="meta">
+     <span class="k">Invoice number</span><span class="v"><span${ce} data-f="num">${esc(d.num)}</span></span>
+     <span class="k">Date of issue</span><span class="v">${fmtDate(issue(d))}</span>
+     <span class="k">Date due</span><span class="v">${fmtDate(due(d))}</span>
+    </div></div>
+   <div class="me">
+    <div class="tn"><span${ce} data-s="trading" data-ph="Trading name">${esc(S.trading)}</span></div>
+    <div class="le">Trading name of <span${ce} data-s="legal" data-ph="Legal entity">${esc(S.legal)}</span></div>
+    <div class="pre"><span${ce} data-s="address" data-ph="Company address (click to add)">${esc(S.address)}</span></div>
+    <div><span${ce} data-s="email" data-ph="Billing email">${esc(S.email)}</span></div>
+   </div>
+  </div>
+  <div class="parties">
+   <div><div class="lbl">Bill to</div>
+    <div style="font-weight:600"><span${ce} data-f="name" data-ph="Client name">${esc(d.name)}</span></div>
+    <div class="pre"><span${ce} data-f="addr" data-ph="Client address">${esc(d.addr)}</span></div>
+    <div><span${ce} data-f="email" data-ph="Client email">${esc(d.email)}</span></div></div>
+   <div><div class="lbl">Payment terms</div>
+    <div>${d.terms===0?'Due on receipt':'Net '+d.terms+' days'}</div>
+    <div style="color:#6b7280">Please reference <b style="color:#0a0a0a">${esc(d.num)}</b> with your payment.</div></div>
+  </div>
+  <div class="due" data-due>${money(t.total,cur_)} <span>due ${fmtDate(due(d))}</span></div>
+  <table><thead><tr><th>Description</th><th class="q">Qty</th><th class="u">Unit price</th><th class="a">Amount</th>${ed?'<th></th>':''}</tr></thead><tbody>${rows}</tbody></table>
+  ${ed?'<button class="add" data-add>+ Add line item</button>':''}
+  <div class="tot">
+   <div><span>Subtotal</span><span data-sub>${money(t.sub,cur_)}</span></div>
+   ${(+d.tax||d.tax==='')&&+d.tax?`<div><span>Tax (${+d.tax}%)</span><span data-tax>${money(t.tax,cur_)}</span></div>`:'<div data-taxrow style="display:none"><span>Tax</span><span data-tax></span></div>'}
+   <div class="g"><span>Amount due</span><span data-tot>${money(t.total,cur_)}</span></div>
+  </div>
+  <div class="pay"><div class="lbl">Pay by bank transfer</div>
+   <div class="pre"><span${ce} data-s="bank" data-ph="Add bank details: account name, bank, account number / sort code / IBAN / SWIFT">${esc(S.bank)}</span></div></div>
+  <div class="foot pre"><span${ce} data-f="notes" data-ph="${ed?'Notes (optional)':''}">${esc(d.notes)}</span></div>
+  <div class="ft"><span><span${ce} data-s="footer">${esc(S.footer)}</span></span><span>${esc(S.trading)} · ${esc(S.legal)}</span></div>
+ </div>`;
+}
+
+function renderList(){
+  const q=$('#q').value.toLowerCase();
+  $('#list').innerHTML = CLIENTS.filter(c=>(c.name+c.email+c.business).toLowerCase().includes(q)).map(c=>`
+   <div class="row ${c.id===cur?'on':''}" data-id="${c.id}"><input type="checkbox" ${sel.has(c.id)?'checked':''} data-ck="${c.id}">
+    <div><div class="t">${esc(c.name)}</div><div class="s">${esc(c.email)}</div></div>
+    <div class="amt">${money(calc(D[c.id]).total,D[c.id].cur)}</div></div>`).join('');
+  $('#cnt').textContent = sel.size+' selected';
+  $('#printSel').disabled = $('#mailSel').disabled = !sel.size;
+  $('#printSel').textContent = sel.size?`Save ${sel.size} selected as PDF`:'Save selected as PDF';
+}
+
+function renderMain(){
+  const c=CLIENTS.find(x=>x.id===cur);
+  if(!c){ $('#main').innerHTML='<div class="warn"><b>No clients yet.</b> Click <b>+ Add client</b>, or <b>Import clients</b> to load a clients.json file.</div>'; return; }
+  const d=D[c.id];
+  const missing = !S.address.trim() || !S.bank.trim();
+  $('#main').innerHTML = `
+  ${missing?'<div class="warn"><b>Add your company address and bank details</b> – click the highlighted fields on the invoice. They save in this browser and apply to every invoice.</div>':''}
+  <div class="top">
+   <label>Terms <select id="terms">${[[0,'Due on receipt'],[7,'Net 7'],[14,'Net 14'],[30,'Net 30']].map(([v,l])=>`<option value="${v}" ${d.terms===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>Currency <select id="cur">${['USD','AUD','GBP','EUR'].map(x=>`<option ${d.cur===x?'selected':''}>${x}</option>`).join('')}</select></label>
+   <label>Tax % <input type="number" id="tax" min="0" step="0.5" value="${d.tax||0}" style="width:70px"></label>
+   <label>Issue date <input type="date" id="idate" value="${issue(d)}" style="padding:6px;border:1px solid #e5e7eb;border-radius:8px"></label>
+   <span class="sp"></span>
+   <button id="editc">Edit client</button><button id="reset">Reset</button><button id="mail1">Email draft</button><button class="p" id="print1">Save as PDF</button>
+  </div>
+  <div class="hint">Dates fill in automatically from today. Click any text on the invoice to edit it – prices, quantities, the client name, anything.</div>
+  ${invoiceHTML(c,true)}`;
+}
+
+function refreshTotals(){
+  const c=CLIENTS.find(x=>x.id===cur), d=D[cur], t=calc(d), box=$('#main .inv');
+  d.items.forEach((r,i)=>{const e=box.querySelector(`[data-amt="${i}"]`); if(e) e.textContent=money((+r.q||0)*(+r.p||0),d.cur);});
+  box.querySelector('[data-sub]').textContent=money(t.sub,d.cur);
+  box.querySelector('[data-tot]').textContent=money(t.total,d.cur);
+  box.querySelector('[data-due]').firstChild.textContent=money(t.total,d.cur)+' ';
+  const tx=box.querySelector('[data-tax]'); if(tx) tx.textContent=money(t.tax,d.cur);
+  renderList();
+}
+
+document.addEventListener('input',e=>{
+  const el=e.target; if(!el.closest('.inv.ed')) return;
+  const d=D[cur];
+  if(el.dataset.s){ S[el.dataset.s]=el.innerText.replace(/\n$/,''); saveS(); return; }
+  if(el.dataset.f){ d[el.dataset.f]=el.innerText.replace(/\n$/,''); saveD(cur); if(el.dataset.f==='num') renderList(); return; }
+  if(el.dataset.k!==undefined){ const r=d.items[+el.dataset.i], k=el.dataset.k, v=el.innerText.replace(/\n$/,'');
+    r[k]= k==='d'?v:(parseFloat(v.replace(/[^0-9.\-]/g,''))||0); saveD(cur); refreshTotals(); }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.dataset && (e.target.dataset.k==='q'||e.target.dataset.k==='p'||e.target.dataset.f==='num')) e.preventDefault(); });
+document.addEventListener('paste',e=>{ if(e.target.isContentEditable){ e.preventDefault(); document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain')); }});
+// Re-render the header block after editing the saved company fields so every copy stays in sync
+document.addEventListener('focusout',e=>{ const el=e.target; if(el.dataset&&el.dataset.s){ const missing=!S.address.trim()||!S.bank.trim(); if(!missing&&document.querySelector('.warn')) renderMain(); }});
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset.rm!==undefined){ D[cur].items.splice(+t.dataset.rm,1); saveD(cur); renderMain(); renderList(); return; }
+  if(t.dataset.add!==undefined){ D[cur].items.push({d:'',q:1,p:0}); saveD(cur); renderMain(); renderList(); return; }
+  if(t.dataset.ck){ t.checked?sel.add(t.dataset.ck):sel.delete(t.dataset.ck); renderList(); e.stopPropagation(); return; }
+  const row=t.closest('.row'); if(row){ cur=row.dataset.id; renderList(); renderMain(); }
+});
+$('#q').oninput=renderList;
+$('#all').onchange=e=>{ const q=$('#q').value.toLowerCase(); CLIENTS.filter(c=>(c.name+c.email+c.business).toLowerCase().includes(q)).forEach(c=>e.target.checked?sel.add(c.id):sel.delete(c.id)); renderList(); };
+document.addEventListener('change',e=>{
+  const d=D[cur], id=e.target.id;
+  if(id==='terms'){ d.terms=+e.target.value; d.dueOv=null; }
+  else if(id==='cur'){ d.cur=e.target.value; }
+  else if(id==='tax'){ d.tax=parseFloat(e.target.value)||0; }
+  else if(id==='idate'){ d.issueOv=e.target.value||null; }
+  else return;
+  saveD(cur); renderMain(); renderList();
+});
+function printIds(ids){
+  $('#pa').innerHTML = ids.map(id=>invoiceHTML(CLIENTS.find(c=>c.id===id),false)).join('');
+  const old=document.title; document.title = ids.length===1?D[ids[0]].num+' – '+D[ids[0]].name:'Invoices '+monthKey();
+  window.print(); setTimeout(()=>{document.title=old},500);
+}
+document.addEventListener('click',e=>{
+  if(e.target.id==='print1') printIds([cur]);
+  if(e.target.id==='printSel') printIds(CLIENTS.filter(c=>sel.has(c.id)).map(c=>c.id));
+  if(e.target.id==='reset'){ if(confirm('Reset this invoice to the defaults?')){ D[cur]=defaults(CLIENTS.find(c=>c.id===cur)); localStorage.removeItem(draftKey(cur)); renderMain(); renderList(); } }
+  if(e.target.id==='mail1') openMail([cur]);
+  if(e.target.id==='mailSel') openMail(CLIENTS.filter(c=>sel.has(c.id)).map(c=>c.id));
+});
+function mailto(id){ const d=D[id], t=calc(d);
+  const body=`Hi ${CLIENTS.find(c=>c.id===id).contact.split(' ')[0]||'there'},\n\nPlease find attached invoice ${d.num} for ${money(t.total,d.cur)}, due ${fmtDate(due(d))}.\n\nPayment details are on the invoice. Let me know if you have any questions.\n\nThanks,\n${S.trading}`;
+  return `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent('Invoice '+d.num+' from '+S.trading)}&body=${encodeURIComponent(body)}`; }
+function openMail(ids){
+  if(ids.length===1){ location.href=mailto(ids[0]); return; }
+  $('#dl').innerHTML=ids.map(id=>`<a href="${mailto(id)}">✉ ${esc(D[id].name)} <span style="color:#6b7280">· ${money(calc(D[id]).total,D[id].cur)}</span></a>`).join('');
+  $('#dlg').showModal();
+}
+let editing=null;
+function openClientForm(id){
+  editing=id; const c=id?CLIENTS.find(x=>x.id===id):{};
+  $('#ctitle').textContent=id?'Edit client':'Add client';
+  ['name','business','contact','email','address'].forEach(k=>$('#f_'+k).value=c[k]||'');
+  $('#cdel').style.display=id?'':'none'; $('#cdlg').showModal();
+}
+$('#addc').onclick=()=>openClientForm(null);
+$('#ccancel').onclick=()=>$('#cdlg').close();
+$('#cf').onsubmit=()=>{
+  const v={}; ['name','business','contact','email','address'].forEach(k=>v[k]=$('#f_'+k).value.trim());
+  if(editing){ const c=CLIENTS.find(x=>x.id===editing); Object.assign(c,v);
+    const d=D[c.id]; d.name=c.name; d.email=c.email; d.addr=billLines(c); saveD(c.id); }
+  else { const c=Object.assign({id:'c_'+Date.now(),phone:'',seq:Math.max(0,...CLIENTS.map(x=>x.seq||0))+1},v); CLIENTS.push(c); initD(c); saveD(c.id); cur=c.id; }
+  saveC(); renderList(); renderMain();
+};
+$('#cdel').onclick=()=>{ if(!confirm('Delete this client from the list? Their invoice draft is removed too.')) return;
+  localStorage.removeItem(draftKey(editing)); CLIENTS=CLIENTS.filter(x=>x.id!==editing); delete D[editing]; sel.delete(editing);
+  cur=CLIENTS[0]?CLIENTS[0].id:null; saveC(); $('#cdlg').close(); renderList(); renderMain(); };
+document.addEventListener('click',e=>{ if(e.target.id==='editc') openClientForm(cur); });
+$('#impc').onclick=()=>$('#impf').click();
+$('#impf').onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
+  try{ const arr=JSON.parse(await f.text()); let n=0;
+    arr.forEach(r=>{ const ex=CLIENTS.find(c=>c.id===r.id||(r.email&&c.email===r.email));
+      if(ex){ ['name','business','contact','email','phone','address'].forEach(k=>{ if(r[k]!==undefined) ex[k]=r[k]; });
+        const d=D[ex.id]; d.name=ex.name; d.email=ex.email; d.addr=billLines(ex); saveD(ex.id); n++; return; }
+      const c=Object.assign({phone:''},r,{seq:Math.max(0,...CLIENTS.map(x=>x.seq||0))+1}); CLIENTS.push(c); initD(c); n++; });
+    saveC(); if(!cur&&CLIENTS[0]) cur=CLIENTS[0].id; renderList(); renderMain(); alert(n+' client(s) imported or updated.');
+  }catch(err){ alert('That file could not be read as a client list.'); }
+  e.target.value=''; };
+renderList(); renderMain();
+</script>
+</body>
+</html>
