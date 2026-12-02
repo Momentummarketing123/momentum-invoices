@@ -60,6 +60,7 @@ td.x{width:26px;border:0;text-align:right}
 [contenteditable]{outline:none;border-radius:3px;transition:background .15s;min-width:20px}
 .ed [contenteditable]:hover{background:#eefbf3;box-shadow:0 0 0 3px #eefbf3}
 .ed [contenteditable]:focus{background:#e3f8ec;box-shadow:0 0 0 3px #e3f8ec}
+[contenteditable][data-ph]{display:inline-block;min-width:140px;min-height:1.4em;vertical-align:top}.pay [contenteditable],.pre [contenteditable]{display:block;min-height:1.6em}
 [contenteditable]:empty:before{content:attr(data-ph);color:#b45309;background:var(--warn)}
 .ed .rm{border:0;background:none;color:#c2410c;padding:0 4px;font-size:16px;cursor:pointer;opacity:.5}.ed .rm:hover{opacity:1}
 .add{margin-top:10px;font-size:12.5px}
@@ -88,6 +89,7 @@ dialog a:hover{color:#047857}
   </div>
   <div id="list"></div>
   <div class="bar">
+   <button id="co" class="p" style="background:#3DDC84;border-color:#3DDC84;color:#0a0a0a">Company details &amp; bank</button>
    <div style="display:flex;gap:8px"><button id="addc" style="flex:1">+ Add client</button><button id="impc" style="flex:1">Import clients</button></div><input type="file" id="impf" accept=".json,application/json" hidden>
    <button class="p" id="printSel" disabled>Save selected as PDF</button>
    <button id="mailSel" disabled>Email drafts for selected</button>
@@ -96,6 +98,15 @@ dialog a:hover{color:#047857}
  <main id="main"></main>
 </div>
 <div id="pa"></div>
+<dialog id="sdlg"><form method="dialog" id="sf" style="display:grid;gap:10px">
+ <h3 style="margin:0">Company details</h3>
+ <label>Legal entity<input id="s_legal"></label>
+ <label>Trading name<input id="s_trading"></label>
+ <label>Company address<textarea id="s_address" rows="3"></textarea></label>
+ <label>Billing email<input id="s_email"></label>
+ <label>Bank details (shown on every invoice)<textarea id="s_bank" rows="5" placeholder="Account name&#10;Bank&#10;Account number / sort code&#10;IBAN / SWIFT"></textarea></label>
+ <div style="text-align:right"><button type="button" id="scancel">Cancel</button> <button class="p" type="submit">Save</button></div>
+</form></dialog>
 <dialog id="cdlg"><form method="dialog" id="cf" style="display:grid;gap:10px">
  <h3 id="ctitle" style="margin:0">Client</h3>
  <label>Client name<input id="f_name" required></label>
@@ -282,6 +293,11 @@ function openMail(ids){
   $('#dl').innerHTML=ids.map(id=>`<a href="${mailto(id)}">✉ ${esc(D[id].name)} <span style="color:#6b7280">· ${money(calc(D[id]).total,D[id].cur)}</span></a>`).join('');
   $('#dlg').showModal();
 }
+const SK=['legal','trading','address','email','bank'];
+$('#co').onclick=()=>{ SK.forEach(k=>$('#s_'+k).value=S[k]||''); $('#sdlg').showModal(); };
+$('#scancel').onclick=()=>$('#sdlg').close();
+$('#sf').onsubmit=()=>{ SK.forEach(k=>S[k]=$('#s_'+k).value.trim()); saveS(); renderMain(); };
+document.addEventListener('click',e=>{ const p=e.target.closest('.pay'); if(p&&!e.target.dataset.s){ const el=p.querySelector('[data-s="bank"]'); el&&el.focus(); }});
 let editing=null;
 function openClientForm(id){
   editing=id; const c=id?CLIENTS.find(x=>x.id===id):{};
