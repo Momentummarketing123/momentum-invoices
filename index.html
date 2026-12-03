@@ -68,6 +68,8 @@ td.x{width:26px;border:0;text-align:right}
 [contenteditable]:empty:before{content:attr(data-ph);color:#b45309;background:var(--warn)}
 .ed .rm{border:0;background:none;color:#c2410c;padding:0 4px;font-size:16px;cursor:pointer;opacity:.5}.ed .rm:hover{opacity:1}
 .add{margin-top:10px;font-size:12.5px}
+
+.rowdel{border:0;background:none;color:#9ca3af;font-size:18px;line-height:1;padding:0 2px;cursor:pointer}.rowdel:hover{color:#dc2626}
 dialog label{display:grid;gap:4px;font-size:12.5px;color:#6b7280;font-weight:600}dialog input,dialog textarea{font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:8px;color:#0a0a0a}dialog{border:0;border-radius:12px;padding:22px;width:480px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 dialog a{display:block;padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:13.5px;text-decoration:none}
 dialog a:hover{color:#047857}
@@ -97,6 +99,7 @@ dialog a:hover{color:#047857}
    <div style="display:flex;gap:8px"><button id="addc" style="flex:1">+ Add client</button><button id="impc" style="flex:1">Import clients</button></div><input type="file" id="impf" accept=".json,application/json" hidden>
    <button class="p" id="printSel" disabled>Save selected as PDF</button>
    <button id="mailSel" disabled>Email drafts for selected</button>
+   <button id="delSel" disabled style="color:#b91c1c">Delete selected</button>
   </div>
  </aside>
  <main id="main"></main>
@@ -212,9 +215,9 @@ function renderList(){
   $('#list').innerHTML = CLIENTS.filter(c=>(c.name+c.email+c.business).toLowerCase().includes(q)).map(c=>`
    <div class="row ${c.id===cur?'on':''}" data-id="${c.id}"><input type="checkbox" ${sel.has(c.id)?'checked':''} data-ck="${c.id}">
     <div><div class="t">${esc(c.name)}</div><div class="s">${esc(c.email)}</div></div>
-    <div class="amt">${money(calc(D[c.id]).total,D[c.id].cur)}</div></div>`).join('');
+    <div class="amt">${money(calc(D[c.id]).total,D[c.id].cur)}</div><button class="rowdel" data-del="${c.id}" title="Delete client">×</button></div>`).join('');
   $('#cnt').textContent = sel.size+' selected';
-  $('#printSel').disabled = $('#mailSel').disabled = !sel.size;
+  $('#printSel').disabled = $('#mailSel').disabled = $('#delSel').disabled = !sel.size;
   $('#printSel').textContent = sel.size?`Save ${sel.size} selected as PDF`:'Save selected as PDF';
 }
 
@@ -231,7 +234,7 @@ function renderMain(){
    <label>Tax % <input type="number" id="tax" min="0" step="0.5" value="${d.tax||0}" style="width:70px"></label>
    <label>Issue date <input type="date" id="idate" value="${issue(d)}" style="padding:6px;border:1px solid #e5e7eb;border-radius:8px"></label>
    <span class="sp"></span>
-   <button id="editc">Edit client</button><button id="reset">Reset</button><button id="mail1">Email draft</button><button class="p" id="print1">Save as PDF</button>
+   <button id="editc">Edit client</button><button id="delc" style="color:#b91c1c">Delete client</button><button id="reset">Reset</button><button id="mail1">Email draft</button><button class="p" id="print1">Save as PDF</button>
   </div>
   <div class="hint">Dates fill in automatically from today. Click any boxed field to edit it: description, quantity, unit price or the amount itself. Save PDFs into Downloads and they upload to Google Drive automatically.</div>
   ${invoiceHTML(c,true)}`;
@@ -305,6 +308,19 @@ $('#co').onclick=()=>{ SK.forEach(k=>$('#s_'+k).value=S[k]||''); $('#sdlg').show
 $('#scancel').onclick=()=>$('#sdlg').close();
 $('#sf').onsubmit=()=>{ SK.forEach(k=>S[k]=$('#s_'+k).value.trim()); saveS(); renderMain(); };
 document.addEventListener('click',e=>{ const p=e.target.closest('.pay'); if(p&&!e.target.dataset.s){ const el=p.querySelector('[data-s="bank"]'); el&&el.focus(); }});
+function deleteClients(ids,label){
+  if(!ids.length||!confirm('Delete '+label+' from the client list? Their invoice drafts are removed too. This cannot be undone.')) return;
+  ids.forEach(id=>{ try{localStorage.removeItem(draftKey(id));}catch(e){} delete D[id]; sel.delete(id); });
+  CLIENTS=CLIENTS.filter(x=>!ids.includes(x.id));
+  if(!CLIENTS.some(x=>x.id===cur)) cur=CLIENTS[0]?CLIENTS[0].id:null;
+  saveC(); renderList(); renderMain();
+}
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.dataset&&t.dataset.del){ e.stopPropagation(); const c=CLIENTS.find(x=>x.id===t.dataset.del); deleteClients([t.dataset.del],'"'+c.name+'"'); }
+  if(t.id==='delc'){ const c=CLIENTS.find(x=>x.id===cur); if(c) deleteClients([cur],'"'+c.name+'"'); }
+  if(t.id==='delSel') deleteClients([...sel],sel.size+' selected client(s)');
+},true);
 let editing=null;
 function openClientForm(id){
   editing=id; const c=id?CLIENTS.find(x=>x.id===id):{};
@@ -321,9 +337,7 @@ $('#cf').onsubmit=()=>{
   else { const c=Object.assign({id:'c_'+Date.now(),phone:'',seq:Math.max(0,...CLIENTS.map(x=>x.seq||0))+1},v); CLIENTS.push(c); initD(c); saveD(c.id); cur=c.id; }
   saveC(); renderList(); renderMain();
 };
-$('#cdel').onclick=()=>{ if(!confirm('Delete this client from the list? Their invoice draft is removed too.')) return;
-  localStorage.removeItem(draftKey(editing)); CLIENTS=CLIENTS.filter(x=>x.id!==editing); delete D[editing]; sel.delete(editing);
-  cur=CLIENTS[0]?CLIENTS[0].id:null; saveC(); $('#cdlg').close(); renderList(); renderMain(); };
+$('#cdel').onclick=()=>{ $('#cdlg').close(); deleteClients([editing],'this client'); };
 document.addEventListener('click',e=>{ if(e.target.id==='editc') openClientForm(cur); });
 $('#impc').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{ const f=e.target.files[0]; if(!f) return;
