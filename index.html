@@ -61,6 +61,10 @@ td.x{width:26px;border:0;text-align:right}
 .ed [contenteditable]:hover{background:#eefbf3;box-shadow:0 0 0 3px #eefbf3}
 .ed [contenteditable]:focus{background:#e3f8ec;box-shadow:0 0 0 3px #e3f8ec}
 [contenteditable][data-ph]{display:inline-block;min-width:140px;min-height:1.4em;vertical-align:top}.pay [contenteditable],.pre [contenteditable]{display:block;min-height:1.6em}
+
+.ed td [contenteditable]{border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;background:#fff;min-width:64px;text-align:right}
+.ed td [data-k="d"]{text-align:left;display:block;min-width:200px}
+.ed td [contenteditable]:focus{border-color:#3DDC84;box-shadow:0 0 0 3px #d8f7e6}
 [contenteditable]:empty:before{content:attr(data-ph);color:#b45309;background:var(--warn)}
 .ed .rm{border:0;background:none;color:#c2410c;padding:0 4px;font-size:16px;cursor:pointer;opacity:.5}.ed .rm:hover{opacity:1}
 .add{margin-top:10px;font-size:12.5px}
@@ -162,7 +166,7 @@ function invoiceHTML(c,ed){
     <td><span${ce} data-i="${i}" data-k="d" data-ph="Description" class="pre">${esc(r.d)}</span></td>
     <td class="q"><span${ce} data-i="${i}" data-k="q" data-ph="1">${esc(r.q)}</span></td>
     <td class="u"><span${ce} data-i="${i}" data-k="p" data-ph="0.00">${esc(r.p)}</span></td>
-    <td class="a" data-amt="${i}">${money((+r.q||0)*(+r.p||0),cur_)}</td>
+    <td class="a"><span${ce} data-i="${i}" data-k="a" data-amt="${i}" data-ph="0.00">${money((+r.q||0)*(+r.p||0),cur_)}</span></td>
     ${ed?`<td class="x"><button class="rm" data-rm="${i}" title="Remove line">×</button></td>`:''}</tr>`).join('');
   return `<div class="inv ${ed?'ed':''}" data-c="${c.id}">
   <div class="hd">
@@ -229,13 +233,14 @@ function renderMain(){
    <span class="sp"></span>
    <button id="editc">Edit client</button><button id="reset">Reset</button><button id="mail1">Email draft</button><button class="p" id="print1">Save as PDF</button>
   </div>
-  <div class="hint">Dates fill in automatically from today. Click any text on the invoice to edit it – prices, quantities, the client name, anything.</div>
+  <div class="hint">Dates fill in automatically from today. Click any boxed field to edit it: description, quantity, unit price or the amount itself. Save PDFs into Downloads and they upload to Google Drive automatically.</div>
   ${invoiceHTML(c,true)}`;
 }
 
 function refreshTotals(){
+  { const box0=$('#main .inv'); D[cur].items.forEach((r,i)=>{ const u=box0.querySelector(`[data-i="${i}"][data-k="p"]`); if(u && document.activeElement!==u) u.textContent=Math.round(r.p*100)/100; }); }
   const c=CLIENTS.find(x=>x.id===cur), d=D[cur], t=calc(d), box=$('#main .inv');
-  d.items.forEach((r,i)=>{const e=box.querySelector(`[data-amt="${i}"]`); if(e) e.textContent=money((+r.q||0)*(+r.p||0),d.cur);});
+  d.items.forEach((r,i)=>{const e=box.querySelector(`[data-amt="${i}"]`); if(e && document.activeElement!==e) e.textContent=money((+r.q||0)*(+r.p||0),d.cur);});
   box.querySelector('[data-sub]').textContent=money(t.sub,d.cur);
   box.querySelector('[data-tot]').textContent=money(t.total,d.cur);
   box.querySelector('[data-due]').firstChild.textContent=money(t.total,d.cur)+' ';
@@ -249,7 +254,9 @@ document.addEventListener('input',e=>{
   if(el.dataset.s){ S[el.dataset.s]=el.innerText.replace(/\n$/,''); saveS(); return; }
   if(el.dataset.f){ d[el.dataset.f]=el.innerText.replace(/\n$/,''); saveD(cur); if(el.dataset.f==='num') renderList(); return; }
   if(el.dataset.k!==undefined){ const r=d.items[+el.dataset.i], k=el.dataset.k, v=el.innerText.replace(/\n$/,'');
-    r[k]= k==='d'?v:(parseFloat(v.replace(/[^0-9.\-]/g,''))||0); saveD(cur); refreshTotals(); }
+    const n=parseFloat(v.replace(/[^0-9.\-]/g,''))||0;
+    if(k==='d') r.d=v; else if(k==='a'){ r.p = n/((+r.q)||1); } else r[k]=n;
+    saveD(cur); refreshTotals(); }
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.dataset && (e.target.dataset.k==='q'||e.target.dataset.k==='p'||e.target.dataset.f==='num')) e.preventDefault(); });
 document.addEventListener('paste',e=>{ if(e.target.isContentEditable){ e.preventDefault(); document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain')); }});
@@ -275,7 +282,7 @@ document.addEventListener('change',e=>{
 });
 function printIds(ids){
   $('#pa').innerHTML = ids.map(id=>invoiceHTML(CLIENTS.find(c=>c.id===id),false)).join('');
-  const old=document.title; document.title = ids.length===1?D[ids[0]].num+' – '+D[ids[0]].name:'Invoices '+monthKey();
+  const old=document.title; document.title = ids.length===1?(D[ids[0]].num+' - '+D[ids[0]].name).replace(/[\/:*?"<>|]/g,''):'INV-batch-'+monthKey();
   window.print(); setTimeout(()=>{document.title=old},500);
 }
 document.addEventListener('click',e=>{
